@@ -1,7 +1,8 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
 
-export default function SettingsScreen() {
+
+export default function SettingsScreen({ moisture }: StaticsScreenProps) {
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
       <Text style={styles.screenTitle}>Cài đặt</Text>
@@ -9,10 +10,6 @@ export default function SettingsScreen() {
         <Text style={styles.cardTitle}>Thông tin thiết bị</Text>
         <Text style={styles.cardSubtitle}>Tên thiết bị: Smart Water Bot</Text>
         <Text style={styles.cardSubtitle}>Mã thiết bị: SW-2025</Text>
-      </View>
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>Ngưỡng tưới mặc định</Text>
-        <Text style={styles.cardSubtitle}>40% độ ẩm</Text>
       </View>
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Phiên bản ứng dụng</Text>

@@ -1,14 +1,21 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
 
-const stats = [
-  { id: '1', label: 'Độ ẩm hiện tại', value: '45%' },
-  { id: '2', label: 'Số lần tưới hôm nay', value: '4 lần' },
-  { id: '3', label: 'Tổng số lần tưới', value: '76 lần' },
-  { id: '4', label: 'Chế độ hiện tại', value: 'Tự động' },
-];
+type StatisticsScreenProps = {
+  moisture: number;
+  pumpOn: boolean;
+  threshold: number;
+  isAuto: boolean;
+};
 
-export default function StatisticsScreen() {
+export default function StatisticsScreen({ moisture, pumpOn, threshold, isAuto }: StatisticsScreenProps) {
+  const stats = [
+    { id: '1', label: 'Độ ẩm hiện tại', value: `${moisture}%` },
+    { id: '2', label: 'Ngưỡng tưới', value: `${threshold}%` },
+    { id: '3', label: 'Trạng thái bơm', value: pumpOn ? 'Đang chạy' : 'Dừng' },
+    { id: '4', label: 'Chế độ hiện tại', value: isAuto ? 'Tự động' : 'Thủ công' },
+  ];
+
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
       <Text style={styles.screenTitle}>Thống kê</Text>

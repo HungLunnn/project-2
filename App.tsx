@@ -8,14 +8,23 @@ import HistoryScreen from './src/screens/HistoryScreen';
 import StatisticsScreen from './src/screens/StatisticsScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
 
+import useFirebaseSensors from './src/hooks/useFirebaseSensors';
+
 type TabKey = 'Home' | 'History' | 'Statistics' | 'Settings';
 
 export default function App() {
   const [selectedTab, setSelectedTab] = React.useState<TabKey>('Home');
-  const [isAuto, setIsAuto] = React.useState(true);
-  const [pumpOn, setPumpOn] = React.useState(true);
-  const [moisture, setMoisture] = React.useState(45);
-  const [threshold, setThreshold] = React.useState(40);
+
+  const {
+    moisture,
+    pumpOn,
+    threshold,
+    isAuto,
+    setThreshold,
+    updatePumpStatus,
+    updateThreshold,
+    updateAutoMode,
+  } = useFirebaseSensors();
 
   const renderHomeContent = () => (
     <ScrollView contentContainerStyle={styles.scrollContent}>
@@ -33,10 +42,10 @@ export default function App() {
 
       {/* Plant Status Card */}
       <View style={styles.card}>
+        <Text style={styles.cardTitle}>Cây của bạn</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Image source={require('./assets/plant.png')} style={styles.plantImg} />
           <View style={{ marginLeft: 12 }}>
-            <Text style={styles.cardTitle}>Cây của bạn</Text>
             <Text style={styles.cardSubtitle}>Trạng thái hiện tại</Text>
             <View style={styles.statusActive}><Text style={styles.statusActiveText}>Đang hoạt động</Text></View>
             <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
@@ -49,6 +58,7 @@ export default function App() {
 
       {/* Soil Moisture */}
       <View style={styles.card}>
+                    <Text style={styles.cardTitle}>Tỷ lệ độ ẩm</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <AnimatedCircularProgress
             size={80}
@@ -74,13 +84,13 @@ export default function App() {
       {/* Watering Mode */}
       <View style={styles.card}>
         <View style={styles.modeRow}>
-          <TouchableOpacity style={[styles.modeBtn, isAuto && styles.modeBtnActive]} onPress={() => setIsAuto(true)}>
+          <TouchableOpacity style={[styles.modeBtn, isAuto && styles.modeBtnActive]} onPress={() => updateAutoMode(true)}>
             <MaterialCommunityIcons name="robot" size={20} color={isAuto ? '#fff' : '#388E3C'} />
-            <Text style={[styles.modeBtnText, isAuto && { color: '#fff' }]}>Tự động{isAuto ? '\nAUTO' : ''}</Text>
+            <Text style={[styles.modeBtnText, isAuto && { color: '#fff' }]}>Tự động</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={[styles.modeBtn, !isAuto && styles.modeBtnActive]} onPress={() => setIsAuto(false)}>
+          <TouchableOpacity style={[styles.modeBtn, !isAuto && styles.modeBtnActive]} onPress={() => updateAutoMode(false)}>
             <FontAwesome name="hand-o-right" size={20} color={!isAuto ? '#fff' : '#388E3C'} />
-            <Text style={[styles.modeBtnText, !isAuto && { color: '#fff' }]}>Thủ công{!isAuto ? '\nMANUAL' : ''}</Text>
+            <Text style={[styles.modeBtnText, !isAuto && { color: '#fff' }]}>Thủ công</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -95,7 +105,7 @@ export default function App() {
           </View>
           <Switch
             value={pumpOn}
-            onValueChange={setPumpOn}
+            onValueChange={handlePumpToggle}
             trackColor={{ false: '#E0E0E0', true: '#A5D6A7' }}
             thumbColor={pumpOn ? '#388E3C' : '#BDBDBD'}
           />
@@ -109,11 +119,13 @@ export default function App() {
           style={{ width: '100%', height: 40 }}
           minimumValue={0}
           maximumValue={100}
+          step={1}
           value={threshold}
           minimumTrackTintColor="#388E3C"
           maximumTrackTintColor="#E0E0E0"
           thumbTintColor="#388E3C"
-          onValueChange={setThreshold}
+          onValueChange={handleThresholdChange}
+          onSlidingComplete={updateThreshold}
         />
         <View style={styles.sliderRangeRow}>
           <Text style={styles.sliderRangeText}>0%</Text>
@@ -124,9 +136,20 @@ export default function App() {
     </ScrollView>
   );
 
+  const handlePumpToggle = (value: boolean) => {
+    if (isAuto) {
+      updateAutoMode(false);
+    }
+    updatePumpStatus(value);
+  };
+
+  const handleThresholdChange = (value: number) => {
+    setThreshold(Math.round(value));
+  };
+
   return (
     <View style={styles.safeArea}>
-      {selectedTab === 'Home' ? renderHomeContent() : selectedTab === 'History' ? <HistoryScreen /> : selectedTab === 'Statistics' ? <StatisticsScreen /> : <SettingsScreen />}
+      {selectedTab === 'Home' ? renderHomeContent() : selectedTab === 'History' ? <HistoryScreen /> : selectedTab === 'Statistics' ? <StatisticsScreen moisture={moisture} pumpOn={pumpOn} threshold={threshold} isAuto={isAuto} /> : <SettingsScreen />}
       <View style={styles.bottomNav}>
         <TouchableOpacity style={styles.navItem} onPress={() => setSelectedTab('Home')}>
           <Ionicons name="home" size={24} color={selectedTab === 'Home' ? '#388E3C' : '#757575'} />
@@ -157,7 +180,7 @@ const styles = StyleSheet.create({
   scrollContent: { paddingBottom: 120 },
   card: { backgroundColor: '#fff', borderRadius: 16, marginHorizontal: 18, marginVertical: 7, padding: 18, shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 8, elevation: 2 },
   plantImg: { width: 56, height: 56, resizeMode: 'contain' },
-  cardTitle: { fontWeight: 'bold', fontSize: 16, color: '#222' },
+  cardTitle: { fontWeight: 'bold', fontSize: 16, color: '#222', textAlign: 'center' },
   cardSubtitle: { color: '#757575', fontSize: 13 },
   statusActive: { backgroundColor: '#E8F5E9', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 2, marginTop: 4, alignSelf: 'flex-start' },
   statusActiveText: { color: '#388E3C', fontWeight: 'bold', fontSize: 13 },
