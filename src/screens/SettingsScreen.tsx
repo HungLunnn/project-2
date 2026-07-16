@@ -77,23 +77,39 @@ export default function SettingsScreen() {
       [
         {
           text: 'ESP chưa cấu hình Wi‑Fi',
-          onPress: async () => {
-            const success = await sendWifiToEsp(wifiName, wifiPassword);
-            setIsSending(false);
+          onPress: () => {
+            Alert.alert(
+              'Hướng dẫn kết nối ESP',
+              'Vui lòng kết nối điện thoại với mạng Wi‑Fi do ESP phát ra trước, sau đó nhấn Tiếp tục để gửi thông tin Wi‑Fi cho ESP.',
+              [
+                {
+                  text: 'Tiếp tục',
+                  onPress: async () => {
+                    const success = await sendWifiToEsp(wifiName, wifiPassword);
+                    setIsSending(false);
 
-            if (success) {
-              update(ref(db, 'settings/wifi'), {
-                ssid: wifiName,
-                password: wifiPassword,
-                update: true,
-              });
-              Alert.alert(
-                'Trường hợp 1',
-                'Đã gửi thông tin Wi‑Fi tới ESP thành công.'
-              );
-            } else {
-              Alert.alert('Lỗi', 'ESP không phản hồi. Vui lòng kiểm tra kết nối và thử lại.');
-            }
+                    if (success) {
+                      update(ref(db, 'settings/wifi'), {
+                        ssid: wifiName,
+                        password: wifiPassword,
+                        update: true,
+                      });
+                      Alert.alert(
+                        'Thông báo',
+                        'Đã gửi thông tin Wi‑Fi tới ESP thành công.'
+                      );
+                    } else {
+                      Alert.alert('Lỗi', 'ESP không phản hồi. Vui lòng kiểm tra kết nối và thử lại.');
+                    }
+                  },
+                },
+                {
+                  text: 'Huỷ',
+                  style: 'cancel',
+                  onPress: () => setIsSending(false),
+                },
+              ]
+            );
           },
         },
         {
