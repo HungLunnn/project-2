@@ -7,6 +7,8 @@ export default function useFirebaseSensors() {
   const [pumpOn, setPumpOn] = useState(false);
   const [threshold, setThreshold] = useState(0);
   const [isAuto, setIsAuto] = useState(true);
+  const [deviceIsOnline, setDeviceIsOnline] = useState(false);
+  const [heartbeatValue, setHeartbeatValue] = useState<number | null>(null);
 
   // Subscribe to soil moisture changes
   useEffect(() => {
@@ -56,6 +58,54 @@ export default function useFirebaseSensors() {
     return unsubscribe;
   }, []);
 
+  // Listen to realtime heartbeat updates from device/lastSeen and mark the device online if the value keeps changing.
+  useEffect(() => {
+    const heartbeatRef = ref(db, "device/heartbeat");
+    const unsubscribe = onValue(heartbeatRef, (snapshot) => {
+      const value = snapshot.val();
+      const parsedValue = typeof value === "number"
+        ? value
+        : typeof value === "string"
+          ? Number(value)
+          : NaN;
+
+      if (!Number.isNaN(parsedValue)) {
+        setHeartbeatValue(parsedValue);
+        setDeviceIsOnline(true);
+      } else {
+        setHeartbeatValue(null);
+        setDeviceIsOnline(false);
+      }
+    });
+
+    return unsubscribe;
+  }, []);
+
+  useEffect(() => {
+    if (heartbeatValue === null) {
+      return;
+    }
+
+    let lastKnownValue = heartbeatValue;
+    const intervalId = setInterval(() => {
+      const currentValue = heartbeatValue;
+      if (currentValue === null) {
+        setDeviceIsOnline(false);
+        return;
+      }
+
+      if (currentValue !== lastKnownValue) {
+        lastKnownValue = currentValue;
+        setDeviceIsOnline(true);
+        return;
+      }
+
+      setDeviceIsOnline(false);
+    }, 11000);
+
+    return () => clearInterval(intervalId);
+  }, [heartbeatValue]);
+
   // Function to update pump status in Firebase
   const updatePumpStatus = async (value: boolean) => {
     setPumpOn(value);
@@ -79,6 +129,7 @@ export default function useFirebaseSensors() {
     pumpOn,
     threshold,
     isAuto,
+    deviceIsOnline,
     setThreshold,
     updatePumpStatus,
     updateThreshold,

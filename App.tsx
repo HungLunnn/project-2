@@ -12,7 +12,30 @@ import useFirebaseSensors from './src/hooks/useFirebaseSensors';
 
 type TabKey = 'Home' | 'History' | 'Statistics' | 'Settings';
 
-export default function App() {
+class ErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error, info: React.ErrorInfo) {
+    console.warn('App error boundary caught an error:', error, info);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return null;
+    }
+
+    return this.props.children;
+  }
+}
+
+function AppContent() {
   const [selectedTab, setSelectedTab] = React.useState<TabKey>('Home');
 
   const {
@@ -20,6 +43,7 @@ export default function App() {
     pumpOn,
     threshold,
     isAuto,
+    deviceIsOnline,
     setThreshold,
     updatePumpStatus,
     updateThreshold,
@@ -39,7 +63,6 @@ export default function App() {
         </TouchableOpacity>
       </View>
       <Text style={styles.subtitle}>Điều khiển tưới cây thông minh</Text>
-
       {/* Plant Status Card */}
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Cây của bạn</Text>
@@ -47,10 +70,12 @@ export default function App() {
           <Image source={require('./assets/plant.png')} style={styles.plantImg} />
           <View style={{ marginLeft: 12 }}>
             <Text style={styles.cardSubtitle}>Trạng thái hiện tại</Text>
-            <View style={styles.statusActive}><Text style={styles.statusActiveText}>Đang hoạt động</Text></View>
+            <View style={[styles.statusActive, deviceIsOnline ? styles.statusActiveOnline : styles.statusActiveOffline]}>
+              <Text style={[styles.statusActiveText, deviceIsOnline ? styles.statusActiveTextOnline : styles.statusActiveTextOffline]}>{deviceIsOnline ? 'Đang hoạt động' : 'Không hoạt động'}</Text>
+            </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
-              <Ionicons name="wifi" size={16} color="#388E3C" />
-              <Text style={styles.onlineText}>Kết nối: Online</Text>
+              <Ionicons name="wifi" size={16} color={deviceIsOnline ? '#388E3C' : '#D32F2F'} />
+              <Text style={[styles.onlineText, { color: deviceIsOnline ? '#388E3C' : '#D32F2F' }]}>Kết nối: {deviceIsOnline ? 'Online' : 'Offline'}</Text>
             </View>
           </View>
         </View>
@@ -58,7 +83,7 @@ export default function App() {
 
       {/* Soil Moisture */}
       <View style={styles.card}>
-                    <Text style={styles.cardTitle}>Tỷ lệ độ ẩm</Text>
+        <Text style={styles.cardTitle}>Tỷ lệ độ ẩm</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <AnimatedCircularProgress
             size={80}
@@ -172,6 +197,14 @@ export default function App() {
   );
 }
 
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <AppContent />
+    </ErrorBoundary>
+  );
+}
+
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: '#F8F8F8', paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 0) : 0 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 18, paddingBottom: 0 },
@@ -182,8 +215,12 @@ const styles = StyleSheet.create({
   plantImg: { width: 56, height: 56, resizeMode: 'contain' },
   cardTitle: { fontWeight: 'bold', fontSize: 16, color: '#222', textAlign: 'center' },
   cardSubtitle: { color: '#757575', fontSize: 13 },
-  statusActive: { backgroundColor: '#E8F5E9', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 2, marginTop: 4, alignSelf: 'flex-start' },
-  statusActiveText: { color: '#388E3C', fontWeight: 'bold', fontSize: 13 },
+  statusActive: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 2, marginTop: 4, alignSelf: 'flex-start' },
+  statusActiveOnline: { backgroundColor: '#E8F5E9' },
+  statusActiveOffline: { backgroundColor: '#FFEBEE' },
+  statusActiveText: { fontWeight: 'bold', fontSize: 13 },
+  statusActiveTextOnline: { color: '#388E3C' },
+  statusActiveTextOffline: { color: '#D32F2F' },
   onlineText: { color: '#388E3C', fontSize: 13, marginLeft: 4 },
   moistureValue: { fontWeight: 'bold', fontSize: 22, color: '#222' },
   legendRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
